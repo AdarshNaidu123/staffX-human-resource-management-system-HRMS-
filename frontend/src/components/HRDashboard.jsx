@@ -340,7 +340,7 @@ const HRDashboard = ({ user, onLogout }) => {
                                                 <td>{leave.appliedDate}</td>
                                                 <td><span className={`badge ${leave.status === 'Approved' ? 'badge-success' : leave.status === 'Rejected' ? 'badge-danger' : 'badge-warning'}`}>{leave.status}</span></td>
                                                 <td>
-                                                    {leave.status === 'Pending' && (
+                                                    {(leave.status === 'Pending' || leave.status === 'PENDING') && (
                                                         <>
                                                             <button className="action-btn action-btn-approve" onClick={() => handleApproveLeave(leave.leaveId)}>Approve</button>
                                                             <button className="action-btn action-btn-reject" onClick={() => handleRejectLeave(leave.leaveId)}>Reject</button>

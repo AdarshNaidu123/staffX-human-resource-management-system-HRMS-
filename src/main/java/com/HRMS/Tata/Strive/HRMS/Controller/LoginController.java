@@ -41,13 +41,17 @@ public class LoginController {
                 response.put("id", login.getEmployee().getEmployeeId());
                 response.put("email", login.getEmployee().getEmail());
                 response.put("name", login.getEmployee().getName());
+                response.put("profilePhoto", login.getEmployee().getProfilePhoto());
+                response.put("role",
+                        login.getEmployee().getRole() != null ? login.getEmployee().getRole() : "employee");
             } else {
                 // For HR/Manager users without employee record
                 response.put("id", login.getLoginId());
                 response.put("email", login.getEmail());
                 response.put("name", login.getUsername() != null ? login.getUsername() : login.getEmail());
+                response.put("profilePhoto", null);
+                response.put("role", login.getRole() != null ? login.getRole() : role);
             }
-            response.put("role", login.getRole() != null ? login.getRole() : role);
         } else {
             response.put("success", false);
             response.put("message", "Invalid credentials");

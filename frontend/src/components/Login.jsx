@@ -62,7 +62,8 @@ const Login = ({ onLogin }) => {
                     role: selectedRole,
                     email: response.email || email,
                     name: response.name || response.email || response.username,
-                    id: response.id || response.loginId
+                    id: response.id || response.loginId,
+                    profilePhoto: response.profilePhoto || null
                 })
                 return
             }

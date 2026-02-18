@@ -31,6 +31,7 @@ const EmployeeDashboard = ({ user, onLogout }) => {
     const [formData, setFormData] = useState({})
     const [currentPage, setCurrentPage] = useState(1)
     const [loading, setLoading] = useState(true)
+    const [employeeProfile, setEmployeeProfile] = useState(null)
     const itemsPerPage = 5
 
     // Fetch data from backend
@@ -38,6 +39,15 @@ const EmployeeDashboard = ({ user, onLogout }) => {
         const fetchData = async () => {
             try {
                 setLoading(true)
+
+                // Fetch employee details to get profile photo
+                if (user?.id) {
+                    const employeeData = await api.getEmployeeById(user.id)
+                    if (employeeData) {
+                        setEmployeeProfile(employeeData)
+                    }
+                }
+
                 // Fetch leaves for this employee
                 if (user?.id) {
                     const leavesData = await api.getLeavesByEmployee(user.id)
@@ -267,7 +277,23 @@ const EmployeeDashboard = ({ user, onLogout }) => {
                         <div className="dashboard-header">
                             <div className="welcome-content">
                                 <h1 className="welcome-title">
-                                    <span className="welcome-greeting">Hello, {user.name}! 👋</span>
+                                    <span className="welcome-greeting">
+                                        {(employeeProfile?.profilePhoto || user.profilePhoto) && (
+                                            <img
+                                                src={employeeProfile?.profilePhoto || user.profilePhoto}
+                                                alt={user.name}
+                                                style={{
+                                                    width: '50px',
+                                                    height: '50px',
+                                                    borderRadius: '50%',
+                                                    objectFit: 'cover',
+                                                    marginRight: '12px',
+                                                    verticalAlign: 'middle'
+                                                }}
+                                            />
+                                        )}
+                                        Hello, {user.name}! 👋
+                                    </span>
                                 </h1>
                                 <p className="welcome-subtitle">Here's what's happening with your work today</p>
                             </div>
@@ -788,7 +814,13 @@ const EmployeeDashboard = ({ user, onLogout }) => {
                     </ul>
                 </nav>
                 <div className="user-info">
-                    <div className="user-avatar">{user.name.charAt(0)}</div>
+                    <div className="user-avatar">
+                        {(employeeProfile?.profilePhoto || user.profilePhoto) ? (
+                            <img src={employeeProfile?.profilePhoto || user.profilePhoto} alt={user.name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                        ) : (
+                            user.name.charAt(0)
+                        )}
+                    </div>
                     <div className="user-details">
                         <div className="user-name">{user.name}</div>
                         <div className="user-role">Employee</div>

@@ -28,6 +28,7 @@ const ManagerDashboard = ({ user, onLogout }) => {
     const [formData, setFormData] = useState({})
     const [currentPage, setCurrentPage] = useState(1)
     const [loading, setLoading] = useState(true)
+    const [employeeProfile, setEmployeeProfile] = useState(null)
     const itemsPerPage = 5
 
     // Fetch data from backend
@@ -35,6 +36,15 @@ const ManagerDashboard = ({ user, onLogout }) => {
         const fetchData = async () => {
             try {
                 setLoading(true)
+
+                // Fetch manager's employee details to get profile photo
+                if (user?.id) {
+                    const employeeData = await api.getEmployeeById(user.id)
+                    if (employeeData) {
+                        setEmployeeProfile(employeeData)
+                    }
+                }
+
                 // Fetch all employees
                 const employeesData = await api.getAllEmployees()
                 setEmployees(employeesData || [])
@@ -465,7 +475,7 @@ const ManagerDashboard = ({ user, onLogout }) => {
                                                 <td>{leave.appliedDate}</td>
                                                 <td><span className={`badge ${leave.status === 'Approved' ? 'badge-success' : leave.status === 'Rejected' ? 'badge-danger' : 'badge-warning'}`}>{leave.status}</span></td>
                                                 <td>
-                                                    {leave.status === 'Pending' && (
+                                                    {(leave.status === 'Pending' || leave.status === 'PENDING') && (
                                                         <div className="actions">
                                                             <button className="action-btn action-btn-view" onClick={() => handleApproveLeave(leave.leaveId)}>Approve</button>
                                                             <button className="action-btn action-btn-delete" onClick={() => handleRejectLeave(leave.leaveId)}>Reject</button>
@@ -584,7 +594,13 @@ const ManagerDashboard = ({ user, onLogout }) => {
                     </ul>
                 </nav>
                 <div className="user-info">
-                    <div className="user-avatar manager-avatar">{user.name.charAt(0)}</div>
+                    <div className="user-avatar manager-avatar">
+                        {(employeeProfile?.profilePhoto || user.profilePhoto) ? (
+                            <img src={employeeProfile?.profilePhoto || user.profilePhoto} alt={user.name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                        ) : (
+                            user.name.charAt(0)
+                        )}
+                    </div>
                     <div className="user-details">
                         <div className="user-name">{user.name}</div>
                         <div className="user-role">Manager</div>
