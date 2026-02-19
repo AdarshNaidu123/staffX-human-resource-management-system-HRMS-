@@ -106,6 +106,11 @@ export const getAllLeaves = async () => {
     return await apiRequest('/leaves');
 };
 
+// Get leaves by manager (for Manager approval page)
+export const getLeavesByManager = async (managerId) => {
+    return await apiRequest(`/leaves/manager/${managerId}`);
+};
+
 // Update leave status
 export const updateLeaveStatus = async (id, status) => {
     return await apiRequest(`/leaves/${id}`, 'PUT', { status });
@@ -143,6 +148,16 @@ export const getEffortsByEmployee = async (employeeId) => {
 // Get all efforts (for Manager)
 export const getAllEfforts = async () => {
     return await apiRequest('/efforts');
+};
+
+// Get efforts by manager (for Manager approval page)
+export const getEffortsByManager = async (managerId) => {
+    return await apiRequest(`/efforts/manager/${managerId}`);
+};
+
+// Update effort status (approve/reject)
+export const updateEffortStatus = async (id, status) => {
+    return await apiRequest(`/efforts/${id}/status`, 'PUT', status);
 };
 
 // ==================== PROJECT UPDATE API ====================
@@ -223,6 +238,7 @@ export default {
     applyLeave,
     getLeavesByEmployee,
     getAllLeaves,
+    getLeavesByManager,
     updateLeaveStatus,
 
     // Payslips
@@ -234,6 +250,8 @@ export default {
     logEffort,
     getEffortsByEmployee,
     getAllEfforts,
+    getEffortsByManager,
+    updateEffortStatus,
 
     // Project Updates
     submitProjectUpdate,

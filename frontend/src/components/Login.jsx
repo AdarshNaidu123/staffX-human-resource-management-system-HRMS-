@@ -57,7 +57,7 @@ const Login = ({ onLogin }) => {
             const response = await loginAPI(loginData)
 
             // If successful, use the response
-            if (response && (response.id || response.loginId || response.loginIdString)) {
+            if (response && (response.id || response.loginId)) {
                 onLogin({
                     role: selectedRole,
                     email: response.email || email,

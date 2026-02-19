@@ -45,13 +45,15 @@ public class LoginController {
                 response.put("role",
                         login.getEmployee().getRole() != null ? login.getEmployee().getRole() : "employee");
             } else {
-                // For HR/Manager users without employee record
+                // For HR/Manager users without employee record - always use numeric loginId
                 response.put("id", login.getLoginId());
                 response.put("email", login.getEmail());
                 response.put("name", login.getUsername() != null ? login.getUsername() : login.getEmail());
                 response.put("profilePhoto", null);
                 response.put("role", login.getRole() != null ? login.getRole() : role);
             }
+            // Always include numeric loginId for fallback
+            response.put("loginId", login.getLoginId());
         } else {
             response.put("success", false);
             response.put("message", "Invalid credentials");

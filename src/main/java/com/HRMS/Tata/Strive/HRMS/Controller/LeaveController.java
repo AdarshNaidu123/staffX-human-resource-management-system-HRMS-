@@ -33,6 +33,11 @@ public class LeaveController {
         return leaveService.getAllLeaves();
     }
 
+    @GetMapping("/manager/{managerId}")
+    public List<Leave> getLeavesByManager(@PathVariable Integer managerId) {
+        return leaveService.getLeavesByManager(managerId);
+    }
+
     @PutMapping("/{id}")
     public Leave updateLeaveStatus(@PathVariable("id") Integer id, @RequestBody Map<String, String> request) {
         String status = request.get("status");

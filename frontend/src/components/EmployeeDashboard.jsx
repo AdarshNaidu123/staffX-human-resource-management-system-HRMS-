@@ -32,6 +32,11 @@ const EmployeeDashboard = ({ user, onLogout }) => {
     const [currentPage, setCurrentPage] = useState(1)
     const [loading, setLoading] = useState(true)
     const [employeeProfile, setEmployeeProfile] = useState(null)
+    const [taskLoading, setTaskLoading] = useState(false)
+    const [successMessage, setSuccessMessage] = useState('')
+
+    // Get current month for default
+    const currentMonth = new Date().toLocaleString('default', { month: 'long' }) + ' ' + new Date().getFullYear()
     const itemsPerPage = 5
 
     // Fetch data from backend
@@ -649,6 +654,18 @@ const EmployeeDashboard = ({ user, onLogout }) => {
                             <div className="card-header">
                                 <h3 className="card-title">Add New Task</h3>
                             </div>
+                            {successMessage && (
+                                <div style={{
+                                    padding: '10px 15px',
+                                    margin: '10px 15px',
+                                    backgroundColor: '#dcfce7',
+                                    color: '#166534',
+                                    borderRadius: '6px',
+                                    border: '1px solid #86efac'
+                                }}>
+                                    ✓ {successMessage}
+                                </div>
+                            )}
                             <div className="task-form">
                                 <div className="task-input-group">
                                     <label className="task-label">Task</label>
@@ -687,22 +704,46 @@ const EmployeeDashboard = ({ user, onLogout }) => {
                                 </div>
                                 <button
                                     className="btn btn-primary btn-add-task"
-                                    onClick={() => {
-                                        if (formData.task && formData.project && formData.hours) {
-                                            const newEffort = {
-                                                taskId: Date.now(),
+                                    disabled={taskLoading}
+                                    onClick={async () => {
+                                        if (!formData.task || !formData.project || !formData.hours) {
+                                            alert('Please fill in all fields');
+                                            return;
+                                        }
+
+                                        setTaskLoading(true);
+                                        setSuccessMessage('');
+
+                                        try {
+                                            // Save effort to backend
+                                            const result = await api.logEffort({
                                                 task: formData.task,
                                                 project: formData.project,
                                                 hours: parseInt(formData.hours),
-                                                month: formData.selectedMonth || 'February 2024',
-                                                status: 'Pending'
+                                                employeeId: user?.id,
+                                                month: formData.selectedMonth || currentMonth
+                                            });
+
+                                            // Only clear form after successful save
+                                            if (result) {
+                                                setSuccessMessage('Task added successfully!');
+                                                // Refresh efforts from backend
+                                                const updatedEfforts = await api.getEffortsByEmployee(user.id);
+                                                setEfforts(updatedEfforts || []);
+                                                setFormData({});
+
+                                                // Clear success message after 3 seconds
+                                                setTimeout(() => setSuccessMessage(''), 3000);
                                             }
-                                            setEfforts([...efforts, newEffort])
-                                            setFormData({})
+                                        } catch (error) {
+                                            console.error('Failed to log effort:', error);
+                                            alert('Failed to log effort. Please check if the backend is running and try again.');
+                                        } finally {
+                                            setTaskLoading(false);
                                         }
                                     }}
                                 >
-                                    + Add Task
+                                    {taskLoading ? 'Saving...' : '+ Add Task'}
                                 </button>
                             </div>
                         </div>
@@ -712,8 +753,8 @@ const EmployeeDashboard = ({ user, onLogout }) => {
                             <div className="card-header task-header">
                                 <h3 className="card-title">
                                     <span className="task-icon">📋</span>
-                                    My Tasks - {formData.selectedMonth || 'February 2024'}
-                                    <span className="task-count">({efforts.filter(e => e.month === (formData.selectedMonth || 'February 2024')).length})</span>
+                                    My Tasks - {formData.selectedMonth || currentMonth}
+                                    <span className="task-count">({efforts.filter(e => e.month === (formData.selectedMonth || currentMonth)).length})</span>
                                 </h3>
                             </div>
                             <div className="table-container">
@@ -728,7 +769,7 @@ const EmployeeDashboard = ({ user, onLogout }) => {
                                     </thead>
                                     <tbody>
                                         {currentEfforts
-                                            .filter(e => e.month === (formData.selectedMonth || 'February 2024'))
+                                            .filter(e => e.month === (formData.selectedMonth || currentMonth))
                                             .map(effort => (
                                                 <tr key={effort.taskId} className="task-row">
                                                     <td className="td-task">{effort.task}</td>

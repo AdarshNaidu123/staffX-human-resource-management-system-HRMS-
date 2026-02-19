@@ -51,6 +51,10 @@ public class LeaveService {
         return leaveRepository.findAll();
     }
 
+    public List<Leave> getLeavesByManager(Integer managerId) {
+        return leaveRepository.findByEmployeeManagerId(managerId);
+    }
+
     public Leave updateLeaveStatus(Integer leaveId, String status) {
         Optional<Leave> leaveOpt = leaveRepository.findById(leaveId);
         if (leaveOpt.isPresent()) {

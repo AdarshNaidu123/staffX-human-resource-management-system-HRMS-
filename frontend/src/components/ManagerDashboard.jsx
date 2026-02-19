@@ -37,11 +37,15 @@ const ManagerDashboard = ({ user, onLogout }) => {
             try {
                 setLoading(true)
 
-                // Fetch manager's employee details to get profile photo
-                if (user?.id) {
-                    const employeeData = await api.getEmployeeById(user.id)
-                    if (employeeData) {
-                        setEmployeeProfile(employeeData)
+                // Fetch manager's employee details to get profile photo (only if valid numeric ID)
+                if (user?.id && !isNaN(parseInt(user.id))) {
+                    try {
+                        const employeeData = await api.getEmployeeById(parseInt(user.id))
+                        if (employeeData) {
+                            setEmployeeProfile(employeeData)
+                        }
+                    } catch (empError) {
+                        console.log('Could not fetch employee data:', empError)
                     }
                 }
 
@@ -54,13 +58,46 @@ const ManagerDashboard = ({ user, onLogout }) => {
                     localStorage.setItem('staffx_employees', JSON.stringify(employeesData))
                 }
 
-                // Fetch all leaves
-                const leavesData = await api.getAllLeaves()
-                setLeaves(leavesData || [])
+                // Fetch leaves - try by manager first, then all if empty or invalid ID
+                const managerId = user?.id;
+                const isValidManagerId = managerId && !isNaN(parseInt(managerId));
 
-                // Fetch all efforts
-                const effortsData = await api.getAllEfforts()
-                setEfforts(effortsData || [])
+                try {
+                    let leavesData;
+                    if (isValidManagerId) {
+                        leavesData = await api.getLeavesByManager(parseInt(managerId));
+                    }
+
+                    if (!leavesData || leavesData.length === 0) {
+                        // If no results from manager, try all leaves
+                        leavesData = await api.getAllLeaves();
+                    }
+                    setLeaves(leavesData || []);
+                } catch (leavesError) {
+                    console.log('Error fetching leaves:', leavesError);
+                    // Fallback to all leaves on error
+                    const leavesData = await api.getAllLeaves();
+                    setLeaves(leavesData || []);
+                }
+
+                // Fetch efforts - try by manager first, then all if empty or invalid ID
+                try {
+                    let effortsData;
+                    if (isValidManagerId) {
+                        effortsData = await api.getEffortsByManager(parseInt(managerId));
+                    }
+
+                    if (!effortsData || effortsData.length === 0) {
+                        // If no results from manager, try all efforts
+                        effortsData = await api.getAllEfforts();
+                    }
+                    setEfforts(effortsData || []);
+                } catch (effortsError) {
+                    console.log('Error fetching efforts:', effortsError);
+                    // Fallback to all efforts on error
+                    const effortsData = await api.getAllEfforts();
+                    setEfforts(effortsData || []);
+                }
 
                 // Fetch all meetings
                 const meetingsData = await api.getAllMeetings()
@@ -123,12 +160,24 @@ const ManagerDashboard = ({ user, onLogout }) => {
         }
     }
 
-    const handleApproveEffort = (id) => {
-        setEfforts(efforts.map(e => e.effortId === id ? { ...e, status: 'Approved' } : e))
+    const handleApproveEffort = async (id) => {
+        try {
+            await api.updateEffortStatus(id, 'Approved');
+            setEfforts(efforts.map(e => e.effortId === id ? { ...e, status: 'Approved' } : e));
+        } catch (error) {
+            console.error('Failed to approve effort:', error);
+            alert('Failed to approve effort. Please try again.');
+        }
     }
 
-    const handleRejectEffort = (id) => {
-        setEfforts(efforts.map(e => e.effortId === id ? { ...e, status: 'Rejected' } : e))
+    const handleRejectEffort = async (id) => {
+        try {
+            await api.updateEffortStatus(id, 'Rejected');
+            setEfforts(efforts.map(e => e.effortId === id ? { ...e, status: 'Rejected' } : e));
+        } catch (error) {
+            console.error('Failed to reject effort:', error);
+            alert('Failed to reject effort. Please try again.');
+        }
     }
 
     const handleSubmit = (e) => {
@@ -161,7 +210,7 @@ const ManagerDashboard = ({ user, onLogout }) => {
 
     // Calculate stats
     const pendingLeaves = leaves.filter(l => l.status === 'Pending').length
-    const pendingEfforts = efforts.filter(e => e.status === 'Pending').length
+    const pendingEfforts = efforts.filter(e => e.status === 'PENDING').length
     const approvedEfforts = efforts.filter(e => e.status === 'Approved').length
 
     // Employee tracking data for graphs
@@ -169,7 +218,7 @@ const ManagerDashboard = ({ user, onLogout }) => {
         const empEfforts = efforts.filter(e => e.employee?.employeeId === emp.employeeId);
         const totalHours = empEfforts.reduce((acc, e) => acc + (e.hoursWorked || 0), 0);
         const completedTasks = empEfforts.filter(e => e.status === 'Approved').length;
-        const pendingTasks = empEfforts.filter(e => e.status === 'Pending').length;
+        const pendingTasks = empEfforts.filter(e => e.status === 'PENDING').length;
         return {
             name: emp.name.split(' ')[0],
             totalHours,
@@ -514,7 +563,7 @@ const ManagerDashboard = ({ user, onLogout }) => {
                                                 <td>{effort.taskDescription}</td>
                                                 <td><span className={`badge ${effort.status === 'Approved' ? 'badge-success' : effort.status === 'Rejected' ? 'badge-danger' : 'badge-warning'}`}>{effort.status}</span></td>
                                                 <td>
-                                                    {effort.status === 'Pending' && (
+                                                    {(effort.status === 'PENDING' || effort.status === 'Pending') && (
                                                         <div className="actions">
                                                             <button className="action-btn action-btn-view" onClick={() => handleApproveEffort(effort.effortId)}>Approve</button>
                                                             <button className="action-btn action-btn-delete" onClick={() => handleRejectEffort(effort.effortId)}>Reject</button>

@@ -1,5 +1,6 @@
 // Manager Projects Component - Assign and manage projects
 import { useState, useEffect } from 'react';
+import api from '../services/api';
 
 const ManagerProjects = ({ user, onBack }) => {
     const [projects, setProjects] = useState([]);
@@ -41,12 +42,22 @@ const ManagerProjects = ({ user, onBack }) => {
             localStorage.setItem('staffx_employees', JSON.stringify(defaultEmployees));
         }
 
-        // Load efforts
-        const storedEfforts = localStorage.getItem('staffx_efforts');
-        if (storedEfforts) {
-            const allEfforts = JSON.parse(storedEfforts);
-            setEfforts(allEfforts);
-        }
+        // Load efforts from API
+        const loadEfforts = async () => {
+            try {
+                const effortsData = await api.getAllEfforts();
+                setEfforts(effortsData || []);
+            } catch (error) {
+                console.error('Failed to load efforts:', error);
+                // Fallback to localStorage if API fails
+                const storedEfforts = localStorage.getItem('staffx_efforts');
+                if (storedEfforts) {
+                    const allEfforts = JSON.parse(storedEfforts);
+                    setEfforts(allEfforts);
+                }
+            }
+        };
+        loadEfforts();
 
         setLoading(false);
     }, []);
@@ -428,8 +439,22 @@ const ManagerProjects = ({ user, onBack }) => {
 
             {/* Employee Effort Tracking Section */}
             <div className="card" style={{ marginTop: '20px' }}>
-                <div className="card-header">
+                <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3 className="card-title">Employee Effort Tracking</h3>
+                    <button
+                        className="btn btn-secondary"
+                        onClick={async () => {
+                            try {
+                                const effortsData = await api.getAllEfforts();
+                                setEfforts(effortsData || []);
+                            } catch (error) {
+                                console.error('Failed to refresh efforts:', error);
+                            }
+                        }}
+                        style={{ padding: '5px 10px', fontSize: '12px' }}
+                    >
+                        🔄 Refresh
+                    </button>
                 </div>
 
                 {efforts.length === 0 ? (
@@ -486,7 +511,7 @@ const ManagerProjects = ({ user, onBack }) => {
                                             <td>{effort.project || 'General'}</td>
                                             <td>
                                                 <span className={`badge ${effort.status === 'Approved' ? 'badge-success' : effort.status === 'Rejected' ? 'badge-danger' : 'badge-warning'}`}>
-                                                    {effort.status}
+                                                    {effort.status === 'PENDING' ? 'Pending' : effort.status}
                                                 </span>
                                             </td>
                                         </tr>

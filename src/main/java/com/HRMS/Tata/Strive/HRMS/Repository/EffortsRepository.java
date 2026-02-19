@@ -8,5 +8,6 @@ import java.util.List;
 public interface EffortsRepository extends JpaRepository<Efforts, Integer> {
 
     List<Efforts> findByEmployeeEmployeeId(Integer employeeId);
-}
 
+    List<Efforts> findByEmployeeManagerId(Integer managerId);
+}

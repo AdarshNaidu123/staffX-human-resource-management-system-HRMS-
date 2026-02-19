@@ -31,4 +31,14 @@ public class EffortsController {
     public List<Efforts> getAllEfforts() {
         return effortsService.getAllEfforts();
     }
+
+    @GetMapping("/manager/{managerId}")
+    public List<Efforts> getEffortsByManager(@PathVariable Integer managerId) {
+        return effortsService.getEffortsByManager(managerId);
+    }
+
+    @PutMapping("/{id}/status")
+    public Efforts updateEffortStatus(@PathVariable Integer id, @RequestBody String status) {
+        return effortsService.updateEffortStatus(id, status);
+    }
 }

@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Data
@@ -39,8 +40,10 @@ public class Employee {
 
     // Login credentials - stored in Login table but reference kept here
     @Transient
+    @JsonIgnore
     private String loginId;
     @Transient
+    @JsonIgnore
     private String loginPassword;
 
     // Profile photo - store as base64 string or URL
@@ -49,5 +52,6 @@ public class Employee {
 
     @ManyToOne
     @JoinColumn(name = "org_unit_id")
+    @JsonIgnoreProperties({ "employees", "manager" })
     private OrgUnit orgUnit;
 }
